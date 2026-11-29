@@ -1,9 +1,3 @@
-# Problems:
-# 1. Predict Patient Waiting Time - Regression
-# 2. Long Waiting Time Prediction - Classification
-# 3. Patient Demand Prediction per Department - Regression
-# 4. Patient Flow Bottlenecks - Descriptive Analytics
-
 import os
 import warnings
 warnings.filterwarnings("ignore")
@@ -37,6 +31,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "Data", "dbo_Hospital_Clean.csv")
 
 df = pd.read_csv(DATA_PATH, encoding="utf-8-sig")
+
+OUTPUT_DIR = os.path.join(BASE_DIR, "outputs")
+os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 for c in ["VisitDate", "ActualArrivalTime", "ProviderStartTime"]:
     df[c] = pd.to_datetime(df[c])
@@ -475,6 +472,196 @@ plt.tight_layout()
 plt.show()
 
 
+# # BUSINESS INTERPRETATION & HOSPITAL DECISIONS
+# Everything below is calculated from the data and from the model results above.
+
+def _title(t):
+    print("\n" + "=" * 70)
+    print(t)
+    print("=" * 70)
+
+
+def _pct(x):
+    return f"{x * 100:.0f}%"
+
+
+triage_order = [t for t in ["Immediate", "Emergency", "Urgent", "Semi-urgent", "Non-urgent"] if t in df["TriageCategory"].dropna().unique()]
+_wait_by_triage = df.groupby("TriageCategory")["TotalWaitingTime"].mean().reindex(triage_order)
+_long_by_triage = df.groupby("TriageCategory")["LongWait"].mean().reindex(triage_order)
+_long_share = df[df["LongWait"] == 1]["TriageCategory"].value_counts(normalize=True)
+_dept_wait = df.groupby("Department")["TotalWaitingTime"].mean().sort_values(ascending=False)
+dept_demand = df.groupby("Department").size().sort_values(ascending=False).to_frame("Total visits")
+
+_op_cols = ["FacilityOccupancyRate", "ProvidersOnShift", "NursesOnShift",
+            "StaffToPatientRatio", "ArrivalHour"]
+_op_corr = df[_op_cols + ["TotalWaitingTime"]].corr()["TotalWaitingTime"].drop("TotalWaitingTime")
+
+
+# ---------- Problem 1 ----------
+_title("PROBLEM 1 - Waiting Time: what it means & hospital decisions")
+
+_mae_best = res1.loc[best1, "MAE"]
+_mae_base = res1.loc["Baseline", "MAE"]
+_gain = (_mae_base - _mae_best) / _mae_base * 100
+
+print("WHAT THE DATA SAYS")
+print(f"- Average wait before seeing a doctor = {df['TotalWaitingTime'].mean():.0f} min "
+      f"(median {df['TotalWaitingTime'].median():.0f}, 90th percentile {df['TotalWaitingTime'].quantile(.9):.0f}).")
+print("- Average wait by triage level (min):")
+for t, v in _wait_by_triage.items():
+    print(f"    {t:<12}: {v:.0f}")
+print(f"- Best model: {best1} | typical error = +/-{_mae_best:.0f} min "
+      f"({_gain:.0f}% better than predicting the average, R2 = {res1.loc[best1, 'R2']:.2f}).")
+if _gain < 5:
+    print("  Note: the model is NOT clearly better than the simple average, "
+          "so its predictions should not be used for decisions yet.")
+else:
+    print("  The model performs better than the simple average using information available at patient arrival.")
+
+print("- Operational factors vs waiting time (correlation):")
+for k, v in _op_corr.items():
+    print(f"    {k:<24}: {v:+.2f}")
+print("  Values close to 0 mean that factor barely changes the wait.")
+
+print("\nHOSPITAL DECISIONS")
+if _gain >= 5:
+    print(f"1. Show the patient an expected waiting time at check-in (estimate only, error about {_mae_best:.0f} min).")
+else:
+    print("1. Do not publish model-based waiting times yet; use the average wait of each triage level instead.")
+print(f"2. Gap between the slowest and fastest triage group = "
+      f"{_wait_by_triage.max() - _wait_by_triage.min():.0f} min -> review how low-priority patients are queued.")
+print("3. Do not rely only on adding staff: the staffing/occupancy columns have a weak "
+      "relation with waiting time in this data.")
+
+
+# ---------- Problem 2 ----------
+_title("PROBLEM 2 - Long Waiting Time: what it means & hospital decisions")
+
+_top2 = _long_share.head(2)
+
+print("WHAT THE DATA SAYS")
+print(f"- {_pct(df['LongWait'].mean())} of visits wait 60 min or more.")
+print("- Long-wait rate by triage level:")
+for t, v in _long_by_triage.items():
+    print(f"    {t:<12}: {_pct(v)}")
+print(f"- {_pct(_top2.sum())} of all long waits come from: {', '.join(_top2.index)}.")
+print(f"- Best model: {best2} | ROC-AUC = {res2.loc[best2, 'ROC-AUC']:.2f} | "
+      f"Recall = {res2.loc[best2, 'Recall']:.2f} (share of long waits the model catches).")
+if res2.loc[best2, "ROC-AUC"] < 0.65:
+    print("  Note: AUC is low, the model separates long/short waits only slightly better than a coin flip.")
+elif res2.loc[best2, "ROC-AUC"] < 0.8:
+    print("  The model is reasonable: useful as an early warning, not a perfect detector.")
+else:
+    print("  The model is strong at separating long and short waits.")
+
+print("- Risk groups (from the model):")
+print(risk_summary.to_string())
+if (risk_summary["Patients"] == 0).any():
+    _empty = ", ".join(risk_summary.index[risk_summary["Patients"] == 0].astype(str))
+    print(f"  Note: the '{_empty}' group is empty, so the Low/Medium/High thresholds need adjusting.")
+
+print("\nHOSPITAL DECISIONS")
+print(f"1. Build a fast-track for {', '.join(_top2.index)} patients: they create most of the long waits.")
+if res2.loc[best2, "ROC-AUC"] >= 0.65 and not (risk_summary["Patients"] == 0).any():
+    print("2. Alert the reception when a new patient is predicted as high risk, "
+          "so they can be redirected or informed early.")
+else:
+    print("2. Use the triage level itself as the early-warning rule until the model improves.")
+print("3. Set a maximum waiting limit (e.g. 60 min) after which the case is escalated.")
+
+
+# ---------- Problem 3 ----------
+_title("PROBLEM 3 - Patient Demand: what it means & hospital decisions")
+
+_daily = df.groupby("VisitDate").size()
+_hourly = dem.groupby("ArrivalHour")["Arrivals"].sum() / len(dates)
+_low_hours = _hourly[_hourly < 0.8 * _hourly.max()].index.tolist()
+_busy_hours = _hourly[_hourly >= 0.8 * _hourly.max()].index.tolist()
+_dept_visits = df["Department"].value_counts()
+_wk = dem.groupby("IsWeekend")["Arrivals"].sum() / dem.groupby("IsWeekend")["VisitDate"].nunique()
+
+print("WHAT THE DATA SAYS")
+print(f"- Average daily visits = {_daily.mean():.0f} (min {_daily.min()}, max {_daily.max()}, "
+      f"variation {_daily.std() / _daily.mean() * 100:.0f}%).")
+print(f"- Busy hours (steady flow): {min(_busy_hours)}:00 - {max(_busy_hours) + 1}:00 "
+      f"| Low hours: {_low_hours}.")
+print(f"- Busiest department: {_dept_visits.index[0]} ({_dept_visits.iloc[0]} visits), "
+      f"quietest: {_dept_visits.index[-1]} ({_dept_visits.iloc[-1]} visits).")
+print(f"- Weekday vs weekend daily visits: {_wk.get(0, float('nan')):.0f} vs {_wk.get(1, float('nan')):.0f}.")
+print(f"- Best model: {best3} (R2 = {res3.loc[best3, 'R2']:.2f}, MAE = {res3.loc[best3, 'MAE']:.2f} patients).")
+if best3 == "Baseline" or res3.loc[best3, "R2"] < 0.1:
+    print("  Note: per department per hour the counts are very small (mostly 0 or 1), so demand "
+          "is almost random. The historical average is as good as the models.")
+
+print("\nHOSPITAL DECISIONS")
+print(f"1. Keep a steady staffing plan during {min(_busy_hours)}:00-{max(_busy_hours) + 1}:00; "
+      "there is no strong peak that needs extra shifts.")
+print(f"2. Use the low hours {_low_hours} for admin work, training, or fewer staff.")
+print("3. Plan capacity at the whole-hospital level, not per department per hour.")
+print("4. Re-run this model when more months of data are available (this data covers only one quarter).")
+
+
+# ---------- Problem 4 ----------
+_title("PROBLEM 4 - Patient Flow Bottlenecks: what it means & hospital decisions")
+
+_avg = summary["Average"]
+_top_stage = _avg.idxmax()
+_rank_stage = _avg.sort_values(ascending=False)
+_after_tests_long = (df["TestsToDischargeTime"] > 60).mean()
+_tests_long = (df["ProviderEndToTestsCompleteTime"] > 60).mean()
+_tests_by_type = (
+    df[df["TestsOrdered"].notna() & (df["TestsOrdered"] != "Not Recorded")]
+    .groupby("TestsOrdered")["ProviderEndToTestsCompleteTime"].mean()
+    .sort_values(ascending=False)
+)
+_hot = hot.stack().sort_values(ascending=False)
+_slow_depts = _dept_wait.head(3)
+
+print("WHAT THE DATA SAYS")
+print(f"- Average full journey = {_avg.sum():.0f} min across the 6 stages.")
+print("- Biggest stages:")
+for name, v in _rank_stage.head(3).items():
+    print(f"    {name:<26}: {v:.0f} min ({v / _avg.sum() * 100:.0f}% of the journey)")
+print(f"- Check-in + Nurse/Triage take only {_avg.iloc[0] + _avg.iloc[1]:.0f} min together: not a bottleneck.")
+print(f"- {_pct(_tests_long)} of patients wait over 60 min for tests to finish, "
+      f"and {_pct(_after_tests_long)} wait over 60 min between tests and discharge.")
+print("- Slowest tests (avg minutes from doctor end to tests done):")
+for t, v in _tests_by_type.head(3).items():
+    print(f"    {t:<18}: {v:.0f} min")
+print("  Fastest:", ", ".join(f"{t} ({v:.0f})" for t, v in _tests_by_type.tail(2).items()))
+print("- Departments with the longest waiting time before the doctor:")
+for d_, v in _slow_depts.items():
+    print(f"    {d_:<18}: {v:.0f} min")
+print("- Worst hot spots (department + triage) by long-wait rate:")
+for (d_, t_), v in _hot.head(3).items():
+    print(f"    {d_} / {t_}: {_pct(v / 100)}")
+
+print("\nHOSPITAL DECISIONS")
+print(f"1. Priority 1: reduce the '{_top_stage}' queue, starting with {', '.join(_slow_depts.index)} "
+      "(extra doctor hours or a clinic for low-priority cases).")
+print("2. Review the discharge process (paperwork, approvals, payment) - "
+      f"{_pct(_after_tests_long)} of patients wait over 60 min after their tests.")
+print(f"3. Schedule heavy tests ({', '.join(_tests_by_type.head(3).index)}) in booked slots "
+      "so patients do not wait for the machines.")
+print("4. Do not spend on speeding up check-in or triage; they are already fast.")
+
+
+# ---------- Limitation ----------
+_title("IMPORTANT NOTE FOR THE REPORT")
+_weak = _op_corr.abs().max()
+print(f"- The strongest relation between a staffing/occupancy/hour column and waiting time is only {_weak:.2f}.")
+print("- Therefore decisions based on 'add more staff' are not supported by this dataset; "
+      "the data supports reviewing patient flow stages and triage groups descriptively.")
+print("- The data covers one quarter only, so seasonal patterns cannot be confirmed.")
+
+# Save result tables for the project report
+res1.to_csv(os.path.join(OUTPUT_DIR, "results_problem1_waiting_time.csv"))
+res2.to_csv(os.path.join(OUTPUT_DIR, "results_problem2_long_wait.csv"))
+res3.to_csv(os.path.join(OUTPUT_DIR, "results_problem3_demand.csv"))
+summary.round(2).to_csv(os.path.join(OUTPUT_DIR, "results_problem4_stages.csv"))
+ranking.round(2).to_csv(os.path.join(OUTPUT_DIR, "results_problem4_department_ranking.csv"))
+risk_summary.to_csv(os.path.join(OUTPUT_DIR, "results_problem2_risk_groups.csv"))
+
 # =====================================================
 # FINAL SUMMARY
 # =====================================================
@@ -485,12 +672,10 @@ print("\n1. Waiting Time:")
 print(res1)
 
 print("\n2. Long Waiting Classification:")
-print(res2)
+print(res2) 
 
 print("\n3. Department Demand:")
 print(res3)
 
 print("\n4. Patient Flow:")
 print(summary.round(1))
-
-

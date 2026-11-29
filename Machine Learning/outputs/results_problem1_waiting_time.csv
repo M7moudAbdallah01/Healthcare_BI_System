@@ -1,0 +1,4 @@
+,MAE,RMSE,R2
+Linear Regression,34.69,47.089,0.008
+Decision Tree,34.828,47.48,-0.009
+Baseline,34.818,47.337,-0.002
