@@ -1,0 +1,211 @@
+{
+  "name": "Hospital Flow Brown Dark",
+  "dataColors": [
+    "#D9A15B",
+    "#E8D5B7",
+    "#A67C52",
+    "#E0674A",
+    "#8C6A4A",
+    "#C9B48F",
+    "#F3EADF",
+    "#B08D57",
+    "#9C7B5C",
+    "#CFA38A"
+  ],
+  "background": "#211A15",
+  "foreground": "#F3EADF",
+  "tableAccent": "#D9A15B",
+  "good": "#9DAA6B",
+  "neutral": "#E8D5B7",
+  "bad": "#E0674A",
+  "maximum": "#C84B31",
+  "center": "#9A6B34",
+  "minimum": "#4A3526",
+  "textClasses": {
+    "callout": {
+      "fontSize": 28,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#FFFFFF"
+    },
+    "title": {
+      "fontSize": 14,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#F3EADF"
+    },
+    "header": {
+      "fontSize": 12,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#F3EADF"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#C9B8A4"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#211A15"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": {
+              "solid": {
+                "color": "#3A2E25"
+              }
+            },
+            "radius": 8
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontColor": {
+              "solid": {
+                "color": "#F3EADF"
+              }
+            },
+            "fontSize": 14,
+            "bold": true
+          }
+        ],
+        "valueAxis": [
+          {
+            "gridlineColor": {
+              "solid": {
+                "color": "#3A2E25"
+              }
+            },
+            "labelColor": {
+              "solid": {
+                "color": "#C9B8A4"
+              }
+            }
+          }
+        ],
+        "categoryAxis": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#C9B8A4"
+              }
+            }
+          }
+        ],
+        "legend": [
+          {
+            "labelColor": {
+              "solid": {
+                "color": "#C9B8A4"
+              }
+            }
+          }
+        ],
+        "labels": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F3EADF"
+              }
+            },
+            "fontSize": 11,
+            "labelDisplayUnits": 1
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "header": [
+          {
+            "show": true,
+            "fontColor": {
+              "solid": {
+                "color": "#F3EADF"
+              }
+            }
+          }
+        ],
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#F3EADF"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#211A15"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "values": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            }
+          }
+        ],
+        "columnHeaders": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#F3EADF"
+              }
+            }
+          }
+        ],
+        "rowHeaders": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#F3EADF"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#14100D"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#0C0907"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
