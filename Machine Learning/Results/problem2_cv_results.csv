@@ -1,4 +1,0 @@
-Model,CV ROC-AUC,Best Parameters
-Logistic Regression,0.5704436495509801,{'model__C': 10}
-Decision Tree,0.5412047643509768,"{'model__min_samples_leaf': 50, 'model__max_depth': 3}"
-Random Forest,0.5582425483516446,"{'model__n_estimators': 200, 'model__min_samples_leaf': 20, 'model__max_depth': 10}"
