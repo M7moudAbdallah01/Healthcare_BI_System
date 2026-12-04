@@ -1,0 +1,7 @@
+Stage,Average,Median,P90,Share of 6 stages %,Share of Avg Total Time %
+Check-in to Nurse,4.28,3.9,8.07,2.63,2.59
+Nurse to Triage,3.84,3.75,5.48,2.36,2.32
+Triage to Provider,51.96,38.2,112.04,31.94,31.35
+Consultation,18.68,18.03,30.82,11.48,11.27
+Tests,38.95,33.38,87.96,23.94,23.5
+Tests to Discharge,44.99,23.18,109.33,27.65,27.15

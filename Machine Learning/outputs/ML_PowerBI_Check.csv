@@ -1,0 +1,15 @@
+Measure,Python value,Power BI measure
+ML Visits,4059.0,= [Total Visits]
+Avg Actual Wait,63.11,= [Avg Waiting Time]
+Avg Predicted Wait,63.13,[Avg Predicted Wait]
+Wait MAE,28.79,[Wait MAE]
+Wait RMSE,40.8,[Wait RMSE]
+Wait R2,0.25,[Wait R2]
+Actual Long Wait %,41.44,= [Long Wait] x 100
+Predicted Long Wait %,57.9,[Predicted Long Wait %]
+Classification Accuracy %,69.5,[Classification Accuracy]
+Precision %,59.45,[Precision]
+Recall %,83.06,[Recall]
+High Risk Visits,1140.0,[High Risk Visits]
+High Risk - actual long wait %,66.67,[High Risk Actual Long Wait %]
+Demand: sum of actual arrivals,4059.0,= [Total Visits] (ML_Demand)

@@ -1,0 +1,6 @@
+TriageCategory,Total Visits,Avg Waiting Time,Long Wait %,Avg Total Time
+Immediate,79,16.41,0.0,118.38
+Emergency,329,24.29,0.91,122.55
+Urgent,788,37.38,12.82,142.37
+Semi-urgent,1215,61.02,43.37,162.83
+Non-urgent,1648,86.94,63.77,189.91

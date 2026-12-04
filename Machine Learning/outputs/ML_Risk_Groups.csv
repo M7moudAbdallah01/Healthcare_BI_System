@@ -1,0 +1,4 @@
+﻿RiskGroup,Visits,Actual_Long_Wait_Rate
+Low,1299,0.109
+Medium,1620,0.481
+High,1140,0.667

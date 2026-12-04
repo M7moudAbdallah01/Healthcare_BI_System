@@ -1,7 +1,0 @@
-,Average,Median,90th Percentile,% of selected stages
-Check-in to Nurse,4.28,3.9,8.07,2.63
-Nurse to Triage,3.84,3.75,5.48,2.36
-Triage to Doctor (WAIT),51.96,38.2,112.04,31.94
-Consultation,18.68,18.03,30.82,11.48
-Doctor to Tests,38.95,33.38,87.96,23.94
-Tests to Discharge,44.99,23.18,109.33,27.65

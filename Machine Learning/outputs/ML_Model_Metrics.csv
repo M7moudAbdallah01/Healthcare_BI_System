@@ -1,0 +1,29 @@
+﻿Problem,Model,Metric,Value,IsBest
+1 - Waiting time,Linear Regression,MAE,28.792,True
+1 - Waiting time,Decision Tree,MAE,28.965,False
+1 - Waiting time,Baseline (mean),MAE,34.803,False
+1 - Waiting time,Linear Regression,RMSE,40.796,True
+1 - Waiting time,Decision Tree,RMSE,41.477,False
+1 - Waiting time,Baseline (mean),RMSE,47.096,False
+1 - Waiting time,Linear Regression,R2,0.249,True
+1 - Waiting time,Decision Tree,R2,0.224,False
+1 - Waiting time,Baseline (mean),R2,-0.001,False
+2 - Long wait,Logistic Regression,Accuracy,0.695,True
+2 - Long wait,Decision Tree,Accuracy,0.675,False
+2 - Long wait,Logistic Regression,Precision,0.594,True
+2 - Long wait,Decision Tree,Precision,0.57,False
+2 - Long wait,Logistic Regression,Recall,0.831,True
+2 - Long wait,Decision Tree,Recall,0.883,False
+2 - Long wait,Logistic Regression,F1,0.693,True
+2 - Long wait,Decision Tree,F1,0.693,False
+2 - Long wait,Logistic Regression,ROC-AUC,0.772,True
+2 - Long wait,Decision Tree,ROC-AUC,0.758,False
+3 - Demand,Linear Regression,MAE,0.519,True
+3 - Demand,Decision Tree,MAE,0.527,False
+3 - Demand,Baseline (hist. avg),MAE,0.512,True
+3 - Demand,Linear Regression,RMSE,0.644,True
+3 - Demand,Decision Tree,RMSE,0.653,False
+3 - Demand,Baseline (hist. avg),RMSE,0.647,True
+3 - Demand,Linear Regression,R2,0.062,True
+3 - Demand,Decision Tree,R2,0.037,False
+3 - Demand,Baseline (hist. avg),R2,0.054,True

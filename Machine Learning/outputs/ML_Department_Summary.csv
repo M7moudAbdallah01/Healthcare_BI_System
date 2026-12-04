@@ -1,0 +1,11 @@
+﻿Department,Visits,AvgActualWait,AvgPredictedWait,WaitMAE,ActualLongWaitPct,PredictedLongWaitPct,HighRiskVisits
+Neurology,410,74.79,74.71,35.64,52.44,69.51,230
+Internal Medicine,407,73.82,73.75,35.14,51.11,71.01,195
+Orthopedics,409,69.77,69.86,31.86,46.94,69.68,171
+General Surgery,419,65.65,65.62,30.27,44.15,66.83,154
+Cardiology,378,64.66,64.41,30.12,42.06,62.96,130
+Emergency,403,61.78,61.7,26.12,37.47,51.36,88
+Oncology,437,60.8,60.97,27.73,40.96,58.12,81
+Pediatrics,402,54.85,55.02,23.03,32.59,41.54,24
+Radiology,400,53.24,53.31,24.11,35.75,49.0,48
+Obstetrics,394,51.17,51.3,23.6,30.2,37.82,19
