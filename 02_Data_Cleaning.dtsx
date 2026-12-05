@@ -11,8 +11,8 @@
   DTS:LocaleID="1033"
   DTS:ObjectName="02_Data_Cleaning"
   DTS:PackageType="5"
-  DTS:VersionBuild="66"
-  DTS:VersionGUID="{718A2C76-A61D-4FDE-B47B-7019D4596906}">
+  DTS:VersionBuild="69"
+  DTS:VersionGUID="{003F8495-2BC8-4BEE-A430-251A507FEA29}">
   <DTS:Property
     DTS:Name="PackageFormatVersion">8</DTS:Property>
   <DTS:ConnectionManagers>
@@ -1308,7 +1308,7 @@
                 <property
                   dataType="System.String"
                   description="Specifies the name of the database object used to open a rowset."
-                  name="OpenRowset">[Hospital_Invalid_Records]</property>
+                  name="OpenRowset">[staging].[Hospital_Invalid_Records]</property>
                 <property
                   dataType="System.String"
                   description="Specifies the variable that contains the name of the database object used to open a rowset."
@@ -2251,7 +2251,7 @@
                 <property
                   dataType="System.String"
                   description="Specifies the name of the database object used to open a rowset."
-                  name="OpenRowset">[dbo].[Hospital_Clean]</property>
+                  name="OpenRowset">[staging].[Hospital_Clean]</property>
                 <property
                   dataType="System.String"
                   description="Specifies the variable that contains the name of the database object used to open a rowset."
@@ -7632,7 +7632,34 @@
         </pipeline>
       </DTS:ObjectData>
     </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\EST_Clear_Previous_Data"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Execute SQL Task"
+      DTS:DTSID="{36647F76-1EB9-43AB-B097-4B99E3E0B22E}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="EST_Clear_Previous_Data"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2025; © 2025 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{64C47CEA-50CF-4C16-AE7B-D4B2A92CFE5F}"
+          SQLTask:SqlStatementSource="TRUNCATE TABLE staging.Hospital_Clean;TRUNCATE TABLE staging.Hospital_Invalid_Records;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
   </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{77D715FE-9C65-4023-A7A1-FA228988BB06}"
+      DTS:From="Package\EST_Clear_Previous_Data"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\DFT_Clean_Hospital_Data" />
+  </DTS:PrecedenceConstraints>
   <DTS:DesignTimeProperties><![CDATA[<?xml version="1.0"?>
 <!--This CDATA section contains the layout information of the package. The section includes information such as (x,y) coordinates, width, and height.-->
 <!--If you manually edit this section and make a mistake, you can delete it. -->
@@ -7644,11 +7671,49 @@
     design-time-name="Package">
     <LayoutInfo>
       <GraphLayout
-        Capacity="4" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph">
+        Capacity="4" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph" xmlns:mssgle="clr-namespace:Microsoft.SqlServer.Graph.LayoutEngine;assembly=Microsoft.SqlServer.Graph" xmlns:assembly="http://schemas.microsoft.com/winfx/2006/xaml">
         <NodeLayout
           Size="200.8,41.6"
           Id="Package\DFT_Clean_Hospital_Data"
-          TopLeft="191.428571836073,131.529411649415" />
+          TopLeft="242.142857658316,151.411764573164" />
+        <NodeLayout
+          Size="199.2,41.6"
+          Id="Package\EST_Clear_Previous_Data"
+          TopLeft="158.571428908985,59.6470587712465" />
+        <EdgeLayout
+          Id="Package.PrecedenceConstraints[Constraint]"
+          TopLeft="258.171428908985,101.247058771246">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="84.3714287493307,50.1647058019174"
+              Start="0,0"
+              End="84.3714287493307,42.6647058019174">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,21.0823529009587" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,21.0823529009587"
+                    Point2="0,25.0823529009587"
+                    Point3="4,25.0823529009587" />
+                  <mssgle:LineSegment
+                    End="80.3714287493307,25.0823529009587" />
+                  <mssgle:CubicBezierSegment
+                    Point1="80.3714287493307,25.0823529009587"
+                    Point2="84.3714287493307,25.0823529009587"
+                    Point3="84.3714287493307,29.0823529009587" />
+                  <mssgle:LineSegment
+                    End="84.3714287493307,42.6647058019174" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
       </GraphLayout>
     </LayoutInfo>
   </Package>
@@ -7658,81 +7723,13 @@
       <GraphLayout
         Capacity="16" xmlns="clr-namespace:Microsoft.SqlServer.IntegrationServices.Designer.Model.Serialization;assembly=Microsoft.SqlServer.IntegrationServices.Graph" xmlns:mssgle="clr-namespace:Microsoft.SqlServer.Graph.LayoutEngine;assembly=Microsoft.SqlServer.Graph" xmlns:assembly="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mssgm="clr-namespace:Microsoft.SqlServer.Graph.Model;assembly=Microsoft.SqlServer.Graph">
         <NodeLayout
-          Size="201.6,41.6"
-          Id="Package\DFT_Clean_Hospital_Data\DRV_Clean_Hospital_Data"
-          TopLeft="548.015874182455,179.111110954113" />
-        <NodeLayout
-          Size="202.4,41.6"
-          Id="Package\DFT_Clean_Hospital_Data\SRC_Staging_HospitalRaw"
-          TopLeft="175.000000372529,88.705882275187" />
-        <NodeLayout
-          Size="155.2,41.6"
-          Id="Package\DFT_Clean_Hospital_Data\Data Conversion"
-          TopLeft="309.44444510317,171.3790848171" />
-        <EdgeLayout
-          Id="Package\DFT_Clean_Hospital_Data.Paths[OLE DB Source Output]"
-          TopLeft="276.200000372529,130.305882275187">
-          <EdgeLayout.Curve>
-            <mssgle:Curve
-              StartConnector="{assembly:Null}"
-              EndConnector="110.844444730641,41.0732025419128"
-              Start="0,0"
-              End="110.844444730641,33.5732025419128">
-              <mssgle:Curve.Segments>
-                <mssgle:SegmentCollection
-                  Capacity="5">
-                  <mssgle:LineSegment
-                    End="0,16.5366012709564" />
-                  <mssgle:CubicBezierSegment
-                    Point1="0,16.5366012709564"
-                    Point2="0,20.5366012709564"
-                    Point3="4,20.5366012709564" />
-                  <mssgle:LineSegment
-                    End="106.844444730641,20.5366012709564" />
-                  <mssgle:CubicBezierSegment
-                    Point1="106.844444730641,20.5366012709564"
-                    Point2="110.844444730641,20.5366012709564"
-                    Point3="110.844444730641,24.5366012709564" />
-                  <mssgle:LineSegment
-                    End="110.844444730641,33.5732025419128" />
-                </mssgle:SegmentCollection>
-              </mssgle:Curve.Segments>
-            </mssgle:Curve>
-          </EdgeLayout.Curve>
-          <EdgeLayout.Labels>
-            <EdgeLabelCollection />
-          </EdgeLayout.Labels>
-        </EdgeLayout>
+          Size="170.4,41.6"
+          Id="Package\DFT_Clean_Hospital_Data\OLE DB Destination"
+          TopLeft="551.785715353884,523.917646631847" />
         <NodeLayout
           Size="152.8,41.6"
           Id="Package\DFT_Clean_Hospital_Data\Derived Column"
           TopLeft="566.428572634349,271.788235062196" />
-        <EdgeLayout
-          Id="Package\DFT_Clean_Hospital_Data.Paths[Data Conversion Output]"
-          TopLeft="464.64444510317,196.045097885607">
-          <EdgeLayout.Curve>
-            <mssgle:Curve
-              StartConnector="{assembly:Null}"
-              EndConnector="83.3714290792851,0"
-              Start="0,0"
-              End="75.8714290792851,0">
-              <mssgle:Curve.Segments>
-                <mssgle:SegmentCollection
-                  Capacity="5">
-                  <mssgle:LineSegment
-                    End="75.8714290792851,0" />
-                </mssgle:SegmentCollection>
-              </mssgle:Curve.Segments>
-            </mssgle:Curve>
-          </EdgeLayout.Curve>
-          <EdgeLayout.Labels>
-            <EdgeLabelCollection />
-          </EdgeLayout.Labels>
-        </EdgeLayout>
-        <NodeLayout
-          Size="154.4,41.6"
-          Id="Package\DFT_Clean_Hospital_Data\Conditional Split"
-          TopLeft="562.857144055317,352.188235039405" />
         <NodeLayout
           Size="202.4,41.6"
           Id="Package\DFT_Clean_Hospital_Data\SORT_Remove_Duplicates"
@@ -7742,9 +7739,21 @@
           Id="Package\DFT_Clean_Hospital_Data\DST_Hospital_Invalid_Records"
           TopLeft="888.200001756209,347.599999749309" />
         <NodeLayout
-          Size="170.4,41.6"
-          Id="Package\DFT_Clean_Hospital_Data\OLE DB Destination"
-          TopLeft="551.785715353884,523.917646631847" />
+          Size="201.6,41.6"
+          Id="Package\DFT_Clean_Hospital_Data\DRV_Clean_Hospital_Data"
+          TopLeft="548.015874182455,179.111110954113" />
+        <NodeLayout
+          Size="154.4,41.6"
+          Id="Package\DFT_Clean_Hospital_Data\Conditional Split"
+          TopLeft="562.857144055317,352.188235039405" />
+        <NodeLayout
+          Size="155.2,41.6"
+          Id="Package\DFT_Clean_Hospital_Data\Data Conversion"
+          TopLeft="309.44444510317,171.3790848171" />
+        <NodeLayout
+          Size="202.4,41.6"
+          Id="Package\DFT_Clean_Hospital_Data\SRC_Staging_HospitalRaw"
+          TopLeft="175.000000372529,88.705882275187" />
         <EdgeLayout
           Id="Package\DFT_Clean_Hospital_Data.Paths[Valid_CheckInToNurse]"
           TopLeft="638.485715454999,393.788235039406">
@@ -7792,6 +7801,40 @@
           </EdgeLayout.Labels>
         </EdgeLayout>
         <EdgeLayout
+          Id="Package\DFT_Clean_Hospital_Data.Paths[OLE DB Source Output]"
+          TopLeft="276.200000372529,130.305882275187">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="110.844444730641,41.0732025419128"
+              Start="0,0"
+              End="110.844444730641,33.5732025419128">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,16.5366012709564" />
+                  <mssgle:CubicBezierSegment
+                    Point1="0,16.5366012709564"
+                    Point2="0,20.5366012709564"
+                    Point3="4,20.5366012709564" />
+                  <mssgle:LineSegment
+                    End="106.844444730641,20.5366012709564" />
+                  <mssgle:CubicBezierSegment
+                    Point1="106.844444730641,20.5366012709564"
+                    Point2="110.844444730641,20.5366012709564"
+                    Point3="110.844444730641,24.5366012709564" />
+                  <mssgle:LineSegment
+                    End="110.844444730641,33.5732025419128" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
           Id="Package\DFT_Clean_Hospital_Data.Paths[Invalid_CheckInToNurse]"
           TopLeft="717.257144055317,370.694117394358">
           <EdgeLayout.Curve>
@@ -7813,28 +7856,6 @@
             <mssgm:EdgeLabel
               BoundingBox="27.2284796316955,5,108.9858984375,11.0625"
               RelativePosition="Any" />
-          </EdgeLayout.Labels>
-        </EdgeLayout>
-        <EdgeLayout
-          Id="Package\DFT_Clean_Hospital_Data.Paths[Derived Column Output]"
-          TopLeft="645.822223408402,220.711110954113">
-          <EdgeLayout.Curve>
-            <mssgle:Curve
-              StartConnector="{assembly:Null}"
-              EndConnector="0,51.0771241080828"
-              Start="0,0"
-              End="0,43.5771241080828">
-              <mssgle:Curve.Segments>
-                <mssgle:SegmentCollection
-                  Capacity="5">
-                  <mssgle:LineSegment
-                    End="0,43.5771241080828" />
-                </mssgle:SegmentCollection>
-              </mssgle:Curve.Segments>
-            </mssgle:Curve>
-          </EdgeLayout.Curve>
-          <EdgeLayout.Labels>
-            <EdgeLabelCollection />
           </EdgeLayout.Labels>
         </EdgeLayout>
         <EdgeLayout
@@ -7861,11 +7882,55 @@
               RelativePosition="Any" />
           </EdgeLayout.Labels>
         </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT_Clean_Hospital_Data.Paths[Derived Column Output]"
+          TopLeft="645.822223408402,220.711110954113">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="0,51.0771241080828"
+              Start="0,0"
+              End="0,43.5771241080828">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="0,43.5771241080828" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
+        <EdgeLayout
+          Id="Package\DFT_Clean_Hospital_Data.Paths[Data Conversion Output]"
+          TopLeft="464.64444510317,196.045097885607">
+          <EdgeLayout.Curve>
+            <mssgle:Curve
+              StartConnector="{assembly:Null}"
+              EndConnector="83.3714290792851,0"
+              Start="0,0"
+              End="75.8714290792851,0">
+              <mssgle:Curve.Segments>
+                <mssgle:SegmentCollection
+                  Capacity="5">
+                  <mssgle:LineSegment
+                    End="75.8714290792851,0" />
+                </mssgle:SegmentCollection>
+              </mssgle:Curve.Segments>
+            </mssgle:Curve>
+          </EdgeLayout.Curve>
+          <EdgeLayout.Labels>
+            <EdgeLabelCollection />
+          </EdgeLayout.Labels>
+        </EdgeLayout>
       </GraphLayout>
     </LayoutInfo>
   </TaskHost>
   <PipelineComponentMetadata
-    design-time-name="Package\DFT_Clean_Hospital_Data\SRC_Staging_HospitalRaw">
+    design-time-name="Package\DFT_Clean_Hospital_Data\OLE DB Destination">
     <Properties>
       <Property>
         <Name>DataSourceViewID</Name>
@@ -7878,7 +7943,20 @@
     </Properties>
   </PipelineComponentMetadata>
   <PipelineComponentMetadata
-    design-time-name="Package\DFT_Clean_Hospital_Data\OLE DB Destination">
+    design-time-name="Package\DFT_Clean_Hospital_Data\DST_Hospital_Invalid_Records">
+    <Properties>
+      <Property>
+        <Name>DataSourceViewID</Name>
+      </Property>
+      <Property>
+        <Name>TableInfoObjectType</Name>
+        <Value
+          type="q2:string">Table</Value>
+      </Property>
+    </Properties>
+  </PipelineComponentMetadata>
+  <PipelineComponentMetadata
+    design-time-name="Package\DFT_Clean_Hospital_Data\SRC_Staging_HospitalRaw">
     <Properties>
       <Property>
         <Name>DataSourceViewID</Name>
