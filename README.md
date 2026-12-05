@@ -20,7 +20,6 @@ An end-to-end Business Intelligence solution that analyses **patient flow and wa
 10. [Key Findings](#-key-findings)
 11. [Getting Started](#-getting-started)
 12. [Limitations](#-limitations)
-13. [Team & Contributions](#-team--contributions)
 
 ---
 
@@ -146,7 +145,7 @@ All packages connect to **SQL Server `localhost` → database `SmartHospitalDB`*
 | Arrival status | `Early` (< 0 delay) · `On Time` (= 0) · `Late` (> 0) · `Unknown` (NULL) |
 | Insurance | `"None"` → `"No Insurance"` |
 | Tests ordered | `"None"` → `"Not Recorded"` |
-| Validation | `CheckInToNurseTime` > 0 → valid, otherwise → invalid-records table |
+| Validation | `CheckInToNurseTime` > 0 → valid (continues to de-duplication and `staging.Hospital_Clean`); < 0 → `staging.Hospital_Invalid_Records`. Rows with exactly 0 hit the split's default output, which is not connected, so they are dropped |
 | Duplicates | Removed with the Sort transformation |
 
 **Derived attributes in the dimensions:** date key (`YYYYMMDD`), year, quarter, month, day, day name, `IsWeekend` (in `DimDate`); `HourLabel` (`07:00`) and `TimeOfDay` (Night / Morning / Afternoon / Evening) (in `DimTime`).
@@ -226,7 +225,7 @@ Code: `Machine Learning/Hospital_ML.ipynb` (notebook) and `Hospital_ML.py` (scri
 * Problems 1 & 2: **5-fold cross-validation** (out-of-fold predictions for all 4,059 visits, so metrics match a DAX measure with no filter) **plus** an 80/20 stratified hold-out check (`ML_Holdout_Metrics.csv`).
 * Problem 2: decision threshold **0.40** (favours recall); risk groups **Low < 0.30**, **Medium 0.30–0.60**, **High ≥ 0.60**.
 * Problem 3: first 75 % of the days = train, last 25 % = test.
-* Built-in checks reconcile the Python KPIs with the Power BI cards (`ML_Reconciliation_KPIs.csv`: all 6 comparable KPIs **PASS**).
+* Built-in checks reconcile the Python KPIs with the Power BI cards (`ML_Reconciliation_KPIs.csv`: all 9 KPIs **PASS**).
 * `RANDOM_STATE = 42` everywhere for reproducibility.
 
 ### Results
@@ -328,7 +327,7 @@ pip install pandas numpy scikit-learn matplotlib seaborn sqlalchemy pyodbc jupyt
 python Hospital_ML.py          # or open Hospital_ML.ipynb in Jupyter
 ```
 
-By default the script reads `Data/dbo_Hospital_Clean.csv` (`SOURCE = "csv"`), so **no SQL Server connection is needed**. To read directly from SQL Server, set `SOURCE = "sql"` and edit `SQL_SERVER` / `SQL_DB` / `SQL_TABLE` at the top of the script. The results are written to `Machine Learning/outputs/` and the figures to `outputs/figures/`.
+By default the script reads `Data/dbo_Hospital_Clean.csv` (`SOURCE = "csv"`), so **no SQL Server connection is needed**. To read directly from SQL Server, set `SOURCE = "sql"` and edit `SQL_SERVER` / `SQL_DB` / `SQL_TABLE` at the top of the script. Note: `SQL_TABLE` defaults to `dbo.Hospital_Clean`, while the SSIS package writes the clean data to `staging.Hospital_Clean`, so either point `SQL_TABLE` to the staging table or copy it to `dbo`. The results are written to `Machine Learning/outputs/` and the figures to `outputs/figures/`.
 
 ---
 
