@@ -130,6 +130,9 @@ EXPECTED = {                        # Overview page, no slicers
     "Long Wait %":      (41.44, 2),
     "Avg Occupancy %":  (62.44, 2),
     "Late Arrival %":   (25.1,  1),
+    "Online Booking %":  (72.26, 2),
+    "Peak Hour Wait":    (67.71, 2),
+    "Busiest Hour":      (15, 0),
 }
 
 kpis = dax_measures(df)
