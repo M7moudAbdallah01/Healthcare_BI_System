@@ -1,329 +1,343 @@
-# 🏥 Smart Hospital – Patient Flow Optimization
+# 🏥 Smart Hospital – Patient Flow Optimization (Healthcare BI System)
 
-> An end-to-end Business Intelligence & Predictive Analytics project for the **Healthcare** domain:
-> **CSV → SSIS (ETL) → SQL Server (Star Schema) → Power BI (DAX) → Machine Learning (Python)**
+An end-to-end Business Intelligence solution that analyses **patient flow and waiting times** in a hospital. The project covers the full BI lifecycle: raw CSV → **SSIS ETL** → **SQL Server star-schema data warehouse** → **Power BI dashboard** → **Machine Learning** predictions fed back into Power BI.
 
-![SSIS](https://img.shields.io/badge/ETL-SSIS-blue) ![SQL Server](https://img.shields.io/badge/DB-SQL%20Server-red) ![Power BI](https://img.shields.io/badge/BI-Power%20BI-yellow) ![Python](https://img.shields.io/badge/ML-Python%20%7C%20scikit--learn-green)
+> **Core question:** *Where does the patient's time go, who waits the longest, and can we predict a long wait at triage time?*
 
 ---
 
 ## 📑 Table of Contents
-1. [Project Overview](#-project-overview)
-2. [Business Problem & Questions](#-business-problem--questions)
-3. [Dataset](#-dataset)
-4. [Architecture & Workflow](#-architecture--workflow)
-5. [ETL with SSIS](#-etl-with-ssis)
-6. [Database Design (Star Schema)](#-database-design-star-schema)
-7. [Power BI Dashboard & DAX](#-power-bi-dashboard--dax)
-8. [Machine Learning](#-machine-learning)
-9. [Key Findings & Recommendations](#-key-findings--recommendations)
-10. [Repository Structure](#-repository-structure)
-11. [How to Run](#-how-to-run)
-12. [Tech Stack](#-tech-stack)
-13. [Team](#-team)
+
+1. [Project Highlights](#-project-highlights)
+2. [Architecture](#-architecture)
+3. [Repository Structure](#-repository-structure)
+4. [Tech Stack](#-tech-stack)
+5. [Dataset](#-dataset)
+6. [ETL Pipeline (SSIS)](#-etl-pipeline-ssis)
+7. [Data Warehouse (Star Schema)](#-data-warehouse-star-schema)
+8. [Power BI Dashboard](#-power-bi-dashboard)
+9. [Machine Learning](#-machine-learning)
+10. [Key Findings](#-key-findings)
+11. [Getting Started](#-getting-started)
+12. [Limitations](#-limitations)
+13. [Team & Contributions](#-team--contributions)
 
 ---
 
-## 📌 Project Overview
+## ✨ Project Highlights
 
-| Item | Details |
+| | |
 |---|---|
-| **Course** | Power BI Course – Team Project |
-| **Assigned Domain** | Healthcare |
-| **Business Problem** | Reduce patient waiting time and find bottlenecks in the hospital patient journey |
-| **Data Period** | 1 Jan 2024 – 31 Mar 2024 |
-| **Volume** | ~4,059 clean patient visits · 10 departments · 50 providers |
-
-The project takes raw hospital visit logs, cleans and loads them into SQL Server using **SSIS**, models them as a **Star Schema**, visualizes them in an interactive **Power BI** dashboard with **DAX** measures, and finally applies **basic ML models** to predict waiting time and long-wait risk.
-
----
-
-## 🎯 Business Problem & Questions
-
-Long waiting times hurt patient satisfaction, overload staff, and reduce hospital efficiency. The project answers:
-
-1. What is the average waiting time, and how many visits suffer a **long wait (≥ 60 min)**?
-2. Which **departments** and **triage categories** wait the longest?
-3. **Where does the patient's time go?** (which stage of the journey is the bottleneck)
-4. Which **hours / days** are the busiest, and does occupancy or staffing explain the wait?
-5. Does **arriving early** or **booking online** actually shorten the wait?
-6. Can we **predict** waiting time and the risk of a long wait from information known at arrival?
+| **Visits analysed** | 4,059 (Jan – Mar 2024) |
+| **Departments** | 10 (Cardiology, Emergency, Neurology, Oncology, Pediatrics, Radiology, …) |
+| **Avg waiting time** | 63.11 min (arrival → provider start) |
+| **Long-wait rate (≥ 60 min)** | 41.44 % |
+| **ETL** | 4 SSIS packages (extract → clean → dimensions → fact) |
+| **Dashboard** | 4-page Power BI report with light & dark themes |
+| **ML problems** | Waiting-time regression, long-wait classification + risk groups, hourly demand forecast |
 
 ---
 
-## 📂 Dataset
+## 🧩 Architecture
 
-- **File:** `Hospital Wait Time Data 2.csv` (uncleaned structured CSV)
-- **Source:** _<add dataset link / Kaggle URL here>_
-- **Cleaned output:** `dbo.Hospital_Clean` → exported to `Machine Learning/Data/dbo_Hospital_Clean.csv` (4,059 rows × 62 columns)
+```
+┌──────────────┐   01    ┌────────────────┐   02    ┌──────────────────────┐
+│ Raw CSV file │ ──────▶ │ staging        │ ──────▶ │ staging              │
+│ (wait times) │ Extract │ .HospitalRaw   │ Clean   │ .Hospital_Clean      │
+└──────────────┘         └────────────────┘         │ .Hospital_Invalid_…  │
+                                                    └──────────┬───────────┘
+                                                       03      │      04
+                                              Load Dimensions  │  Load Fact
+                                                               ▼
+                                        ┌──────────────────────────────────────┐
+                                        │ dw  (Star Schema – SmartHospitalDB)   │
+                                        │ DimDate · DimTime · DimDepartment     │
+                                        │ DimPatient · DimProvider              │
+                                        │ DimAppointment · DimVisitClinical     │
+                                        │ FactPatientVisit                      │
+                                        └───────────────┬──────────────────────┘
+                                                        │
+                            ┌───────────────────────────┴───────────────┐
+                            ▼                                           ▼
+                  ┌───────────────────┐                     ┌─────────────────────┐
+                  │ Power BI Dashboard│ ◀── ML_* tables ─── │ Python ML (sklearn) │
+                  └───────────────────┘                     └─────────────────────┘
+```
 
-**Main columns**
+---
 
-| Group | Columns |
+## 📂 Repository Structure
+
+```
+Healthcare_BI_System/
+├── 01_Data_Extraction.dtsx          # SSIS: CSV → staging.HospitalRaw
+├── 02_Data_Cleaning.dtsx            # SSIS: cleaning, validation, derived columns
+├── 03_Load_Dimensions.dtsx          # SSIS: loads the 7 dimension tables
+├── 04_Load_Fact.dtsx                # SSIS: loads dw.FactPatientVisit
+├── SmartHospital_PatientFlow_Optimization.sln / .dtproj / .database
+├── Project.params
+│
+├── Power BI Dashboard/
+│   ├── power bi Version1.0.pbix     # first version
+│   ├── power bi Version2.0.pbix
+│   ├── power bi Version3.0.pbix     # latest version
+│   ├── Light_Theme.json             # "Hospital Flow Brown Light"
+│   └── Dark_Theme.json              # "Hospital Flow Brown Dark"
+│
+├── Machine Learning/
+│   ├── Hospital_ML.ipynb            # notebook (documented, step by step)
+│   ├── Hospital_ML.py               # same code as a runnable script
+│   ├── Data/dbo_Hospital_Clean.csv  # cleaned data exported from SQL Server
+│   └── outputs/                     # CSVs consumed by Power BI (ML_*.csv)
+│
+├── outputs/figures/                 # figures generated by Hospital_ML.py
+└── images/                          # dashboard screenshots
+```
+
+---
+
+## 🛠 Tech Stack
+
+| Layer | Tools |
 |---|---|
-| Patient | `PatientID`, `AgeGroup`, `InsuranceType` |
-| Visit | `Department`, `AppointmentType`, `ArrivalMethod`, `BookingType`, `ReasonForVisit`, `TriageCategory`, `TestsOrdered`, `ConsultationNeeded` |
+| ETL | SQL Server Integration Services (SSIS), Visual Studio / SSDT |
+| Storage | Microsoft SQL Server (`SmartHospitalDB`, schemas `staging` and `dw`) |
+| Modelling | Star schema (dimensional modelling) |
+| Visualisation | Power BI Desktop, DAX, custom JSON themes |
+| Machine Learning | Python, pandas, NumPy, scikit-learn, matplotlib, seaborn, SQLAlchemy / pyodbc |
+
+---
+
+## 📊 Dataset
+
+* **Source file:** `Hospital Wait Time Data 2.csv` (not included in the repository; the SSIS package expects it at `D:\SSIS\SmartHospital_PatientFlow_Optimization\`).
+* **Cleaned dataset:** `Machine Learning/Data/dbo_Hospital_Clean.csv` – **4,059 rows × 62 columns**, one row per patient visit, unique `PatientID`.
+* **Period:** January – March 2024.
+
+**Main column groups**
+
+| Group | Examples |
+|---|---|
+| Patient & visit | `PatientID`, `AgeGroup`, `Department`, `AppointmentType`, `InsuranceType`, `ArrivalMethod`, `ReasonForVisit`, `TriageCategory` |
 | Timestamps | `AppointmentTime`, `ActualArrivalTime`, `CheckInTime`, `TriageCompleteTime`, `ProviderStartTime`, `ProviderEndTime`, `TestsCompleteTime`, `DischargeTime` |
 | Capacity | `FacilityOccupancyRate`, `ProvidersOnShift`, `NursesOnShift`, `StaffToPatientRatio` |
 | Stage durations (min) | `CheckInToNurseTime`, `NurseToTriageCompleteTime`, `TriageToProviderStartTime`, `ConsultationDurationTime`, `ProviderEndToTestsCompleteTime`, `TestsToDischargeTime` |
-| **Targets** | `TotalWaitingTime` (regression) · `LongWait` (classification) |
+| Derived KPIs | `TotalWaitingTime`, `TotalTimeInHospital`, `LongWait`, `ArrivalStatus`, `PatientsSameDay`, `PatientsSameHour` |
 
 ---
 
-## 🔄 Architecture & Workflow
+## 🔄 ETL Pipeline (SSIS)
 
-```mermaid
-flowchart LR
-    A[Hospital Wait Time Data.csv] -->|01_Data_Extraction.dtsx| B[(staging.HospitalRaw)]
-    B -->|02_Data_Cleaning.dtsx| C[(dbo.Hospital_Clean)]
-    B -->|invalid rows| D[(Hospital_Invalid_Records)]
-    C --> E[(Star Schema<br/>Fact + Dim tables)]
-    E --> F[Power BI Dashboard + DAX]
-    C --> G[Python ML Notebook]
-```
+All packages connect to **SQL Server `localhost` → database `SmartHospitalDB`** (Windows authentication, `MSOLEDBSQL`). Run them **in order**.
 
----
-
-## 🛠 ETL with SSIS
-
-The ETL is split into two SSIS packages inside the `SmartHospital_PatientFlow_Optimization` solution (server `localhost`, database `SmartHospitalDB`).
-
-### `01_Data_Extraction.dtsx`
-| Component | Purpose |
-|---|---|
-| Flat File Source (`SRC_Hospital_WaitTime_CSV`) | Reads the raw CSV |
-| Row Count (`RC_Raw_Hospital_Rows`) | Counts the extracted rows |
-| OLE DB Destination (`DEST_Staging_HospitalRaw`) | Loads raw data into `staging.HospitalRaw` |
-
-### `02_Data_Cleaning.dtsx`
-| Component | Transformation |
-|---|---|
-| OLE DB Source | Reads `staging.HospitalRaw` |
-| Derived Column | `InsuranceType = "None"` → `"No Insurance"` · `TestsOrdered = "None"` → `"Not Recorded"` |
-| Data Conversion | Converts text columns to proper date/time and numeric types |
-| Sort (remove duplicates) | Eliminates duplicate records |
-| Conditional Split | Valid rows: `CheckInToNurseTime > 0` · Invalid rows: `< 0` → sent to `Hospital_Invalid_Records` |
-| Derived Column (`DRV_Clean_Hospital_Data`) | `TotalWaitingTime` = minutes between `ActualArrivalTime` and `ProviderStartTime` · `LongWait` = `TotalWaitingTime >= 60 ? 1 : 0` · `ArrivalStatus` = Early / On Time / Late / Unknown (from `ArrivalDelayTime`) |
-| OLE DB Destination | Loads clean data into `dbo.Hospital_Clean` |
-
----
-
-## 🗄 Database Design (Star Schema)
-
-`dbo.Hospital_Clean` is modeled into one fact table and seven dimensions:
-
-```mermaid
-erDiagram
-    FactPatientVisit }o--|| DimDate : DateKey
-    FactPatientVisit }o--|| DimTime : ArrivalHourKey
-    FactPatientVisit ||--|| DimPatient : PatientKey
-    FactPatientVisit }o--|| DimDepartment : DepartmentKey
-    FactPatientVisit }o--|| DimProvider : ProviderKey
-    FactPatientVisit }o--|| DimAppointment : AppointmentKey
-    FactPatientVisit }o--|| DimVisitClinical : ClinicalKey
-```
-
-| Table | Type | Key columns |
+| # | Package | What it does |
 |---|---|---|
-| `FactPatientVisit` | Fact | `VisitKey`, FKs, `VisitCount`, `TotalWaitingTime`, `TotalTimeInHospital`, `LongWait`, stage durations, occupancy & staffing metrics |
-| `DimDate` | Dimension | `DateKey`, `FullDate`, `Year`, `Quarter`, `Month`, `MonthName`, `DayName`, `IsWeekend` |
-| `DimTime` | Dimension | `HourKey`, `HourLabel`, `TimeOfDay` |
-| `DimPatient` | Dimension | `PatientKey`, `PatientID`, `AgeGroup`, `InsuranceType` |
-| `DimDepartment` | Dimension | `DepartmentKey`, `Department` |
-| `DimProvider` | Dimension | `ProviderKey`, `ProviderID` |
-| `DimAppointment` | Dimension | `AppointmentKey`, `AppointmentType`, `BookingType`, `IsOnlineBooking`, `ArrivalMethod`, `ArrivalStatus`, `IsRegistered` |
-| `DimVisitClinical` | Dimension | `ClinicalKey`, `TriageCategory`, `ReasonForVisit`, `TestsOrdered`, `ConsultationNeeded` |
+| 1 | `01_Data_Extraction.dtsx` | Truncates `staging.HospitalRaw`, reads the CSV with a Flat File Source and loads it into staging. A Row Count transformation tracks the extracted rows. |
+| 2 | `02_Data_Cleaning.dtsx` | Reads `staging.HospitalRaw`, applies **Data Conversion**, **Sort (remove duplicates)**, **Derived Columns** and a **Conditional Split**. Valid rows go to `staging.Hospital_Clean`; rows that fail validation go to `staging.Hospital_Invalid_Records`. |
+| 3 | `03_Load_Dimensions.dtsx` | Splits the clean data (Multicast), de-duplicates each dimension (Sort) and loads `DimDate`, `DimDepartment`, `DimPatient`, `DimProvider`, `DimAppointment`, `DimVisitClinical`. `DimTime` is generated from the 24 hours of the day. |
+| 4 | `04_Load_Fact.dtsx` | Looks up the surrogate keys of five dimensions, computes `PatientsSameDay` and `PatientsSameHour` (Aggregate + Merge Join), derives `DateKey` / arrival hour and loads `dw.FactPatientVisit`. |
+
+**Business rules implemented in cleaning**
+
+| Rule | Logic |
+|---|---|
+| Waiting time | `TotalWaitingTime = DATEDIFF(second, ActualArrivalTime, ProviderStartTime) / 60` |
+| Long wait flag | `LongWait = TotalWaitingTime >= 60 ? 1 : 0` |
+| Arrival status | `Early` (< 0 delay) · `On Time` (= 0) · `Late` (> 0) · `Unknown` (NULL) |
+| Insurance | `"None"` → `"No Insurance"` |
+| Tests ordered | `"None"` → `"Not Recorded"` |
+| Validation | `CheckInToNurseTime` > 0 → valid, otherwise → invalid-records table |
+| Duplicates | Removed with the Sort transformation |
+
+**Derived attributes in the dimensions:** date key (`YYYYMMDD`), year, quarter, month, day, day name, `IsWeekend` (in `DimDate`); `HourLabel` (`07:00`) and `TimeOfDay` (Night / Morning / Afternoon / Evening) (in `DimTime`).
 
 ---
 
-## 📊 Power BI Dashboard & DAX
+## ⭐ Data Warehouse (Star Schema)
 
-The dashboard (`Power BI Dashboard/power bi Version2.0.pbix`) connects to SQL Server and has **4 interactive pages** with a custom theme (`Light_Theme.json` / `Dark_Theme.json`).
-
-### 1️⃣ Overview
-KPIs: Total Visits · Avg Total Time · Avg Waiting Time · Long Wait % · Avg Occupancy.
-Slicers: Department, AppointmentType, InsuranceType.
-
-![Overview](images/Screenshot%202026-11-30%20125932.png)
-
-### 2️⃣ Departments and Patients
-Visit reasons, waiting time by age group & triage priority, and patient volume vs. waiting time per department.
-Slicers: Department, AgeGroup, TriageCategory.
-
-![Departments and Patients](images/Screenshot%202026-11-30%20125944.png)
-
-### 3️⃣ Time and Capacity
-Peak-hour KPIs, day × hour waiting-time heatmap, "where does the patient's time go" stage breakdown, and occupancy vs. waiting time.
-Slicers: MonthName, IsWeekend, TimeOfDay.
-
-![Time and Capacity](images/Screenshot%202026-11-30%20125955.png)
-
-### 4️⃣ Arrivals
-Late-arrival analysis, early vs. late and online vs. walk-in comparison, arrival methods, and arrivals by hour.
-Slicers: Department, MonthName, InsuranceType.
-
-![Arrivals](images/Screenshot%202026-11-30%20130005.png)
-
-### Main DAX Measures
-
-```DAX
-Total Visits      = SUM(FactPatientVisit[VisitCount])
-Avg Waiting Time  = AVERAGE(FactPatientVisit[TotalWaitingTime])
-Avg Total Time    = AVERAGE(FactPatientVisit[TotalTimeInHospital])
-Avg Occupancy     = AVERAGE(FactPatientVisit[FacilityOccupancyRate])
-
-Long Wait Visits  = CALCULATE([Total Visits], FactPatientVisit[LongWait] = 1)
-Long Wait         = DIVIDE([Long Wait Visits], [Total Visits])
-
-Late Arrival %    = DIVIDE(
-                        CALCULATE([Total Visits], DimAppointment[ArrivalStatus] = "Late"),
-                        [Total Visits])
-Online Booking %  = DIVIDE(
-                        CALCULATE([Total Visits], DimAppointment[IsOnlineBooking] = TRUE()),
-                        [Total Visits])
-
-Peak Hour Wait    = MAXX(
-                        FILTER(
-                            ADDCOLUMNS(ALLSELECTED(DimTime[HourKey]),
-                                "@Wait", [Avg Waiting Time],
-                                "@Visits", [Total Visits]),
-                            [@Visits] >= 10),
-                        [@Wait])
-
-Busiest Hour      = VAR HourTable =
-                        ADDCOLUMNS(ALLSELECTED(DimTime[HourKey], DimTime[HourLabel]),
-                                   "VisitCount", CALCULATE([Total Visits]))
-                    VAR TopHour = TOPN(1, HourTable, [VisitCount], DESC, DimTime[HourKey], ASC)
-                    RETURN MAXX(TopHour, DimTime[HourLabel])
+```
+                    DimDate        DimTime
+                       \             /
+ DimDepartment ─────  FactPatientVisit  ───── DimProvider
+                       /             \
+                DimPatient      DimAppointment
+                                      \
+                                DimVisitClinical
 ```
 
-Other measures: `Avg Early Minutes`, `Avg Late Minutes`, `Avg Arrival Delay`, `Peak Occupancy`, `Peak Hour Visits`, `Avg Providers on Shift`, `Avg Nurses on Shift`, `Avg Staff Ratio`, and one measure per journey stage (`Check-in to Nurse`, `Nurse to Triage`, `Triage to Provider`, `Consultation`, `Tests`, `Tests to Discharge`).
+* **Fact table:** `dw.FactPatientVisit` – one row per visit (grain = patient visit) with all stage durations, waiting/total time, `LongWait`, occupancy and staffing measures, `PatientsSameDay`, `PatientsSameHour`.
+* **Dimensions:** `DimDate`, `DimTime`, `DimDepartment`, `DimPatient`, `DimProvider`, `DimAppointment`, `DimVisitClinical`.
+
+---
+
+## 📈 Power BI Dashboard
+
+The latest report is `Power BI Dashboard/power bi Version3.0.pbix`. It has **4 pages** with navigation buttons and slicers on every page, and uses the custom **"Hospital Flow Brown"** theme (`Light_Theme.json` / `Dark_Theme.json`).
+
+### 1) Overview
+KPI cards (Total Visits, Avg Total Time, Avg Waiting Time, Long Wait %, Avg Occupancy), visits & waiting time by month, arrival status, top-5 slowest departments, and visits by triage category.
+
+![Overview](images/Screenshot%202026-12-05%20201443.png)
+
+### 2) Departments and Patients
+Reasons for visit, waiting time by age group, patient volume vs. waiting time per department, and waiting time by triage priority.
+
+![Departments and Patients](images/Screenshot%202026-12-05%20201521.png)
+
+### 3) Time and Capacity
+Peak-hour KPIs, a day × hour heat-map of waiting time, the **stage breakdown** ("where does the patient's time go?"), staffing KPIs and occupancy vs. waiting time.
+
+![Time and Capacity](images/Screenshot%202026-12-05%20201531.png)
+
+### 4) Arrivals
+Late-arrival analysis, waiting time by appointment type, arrival method mix and arrivals by hour.
+
+![Arrivals](images/Screenshot%202026-12-05%20201541.png)
+
+**Main KPIs shown on the dashboard**
+
+| KPI | Value |
+|---|---|
+| Total Visits | 4,059 |
+| Avg Waiting Time | 63.11 min |
+| Avg Total Time | 165.72 min |
+| Long Wait % | 41.44 % |
+| Avg Occupancy | 62.44 % |
+| Late Arrival % | 25.10 % |
+| Online Booking % | 72.26 % |
+| Busiest hour | 15:00 (475 visits) |
 
 ---
 
 ## 🤖 Machine Learning
 
-**Files:** `Machine Learning/Hospital_ML.ipynb` (notebook) · `Hospital_ML.py` (script) · `outputs/` (result CSVs)
+Code: `Machine Learning/Hospital_ML.ipynb` (notebook) and `Hospital_ML.py` (script). The models use **only information available by the end of triage** (no information from after the doctor starts).
 
-**Setup:** Python · pandas · scikit-learn · matplotlib · seaborn · `random_state = 42`
+**Features:** `Department`, `AppointmentType`, `InsuranceType`, `ArrivalMethod`, `ReasonForVisit`, `AgeGroup`, `BookingType`, `TriageCategory`, `ArrivalHour`, `ArrivalDayOfWeek`, `IsWeekend`, `ArrivalDelayTime`, `FacilityOccupancyRate`, `ProvidersOnShift`, `NursesOnShift`, `StaffToPatientRatio`.
 
-| # | Problem | Type | Target | Models | Split |
-|---|---|---|---|---|---|
-| 1 | Predict waiting time | Regression | `TotalWaitingTime` | Linear Regression, Decision Tree (+ mean baseline) | 80 / 20 random |
-| 2 | Predict long wait (≥ 60 min) | Classification | `LongWait` | Logistic Regression, Decision Tree | 80 / 20 stratified |
-| 3 | Predict hourly demand per department | Regression | `Arrivals` | Linear Regression, Decision Tree (+ historical-average baseline) | 75 / 25 time-based |
-| 4 | Find patient-flow bottlenecks | Descriptive | stage durations | – | – |
+| # | Problem | Type | Models | Output used in Power BI |
+|---|---|---|---|---|
+| 1 | Predict the waiting time of a visit | Regression | Linear Regression, Decision Tree, mean baseline | `ML_Predictions[PredictedWaitingTime]` |
+| 2 | Predict a **long wait (≥ 60 min)** + risk group | Classification | Logistic Regression, Decision Tree | `ML_Predictions[LongWaitProbability / RiskGroup]` |
+| 3 | Predict hourly arrivals per department | Regression (time-based split) | Linear Regression, Decision Tree, historical-average baseline | `ML_Demand` |
 
-**Input features:** department, appointment type, insurance, arrival method, reason for visit, age group, booking type, arrival hour/day, weekend flag, arrival delay, occupancy rate, providers & nurses on shift, staff-to-patient ratio.
+**Method**
+
+* Problems 1 & 2: **5-fold cross-validation** (out-of-fold predictions for all 4,059 visits, so metrics match a DAX measure with no filter) **plus** an 80/20 stratified hold-out check (`ML_Holdout_Metrics.csv`).
+* Problem 2: decision threshold **0.40** (favours recall); risk groups **Low < 0.30**, **Medium 0.30–0.60**, **High ≥ 0.60**.
+* Problem 3: first 75 % of the days = train, last 25 % = test.
+* Built-in checks reconcile the Python KPIs with the Power BI cards (`ML_Reconciliation_KPIs.csv`: all 6 comparable KPIs **PASS**).
+* `RANDOM_STATE = 42` everywhere for reproducibility.
 
 ### Results
 
-**Problem 1 – Waiting time (Regression)**
+**Problem 1 – Waiting time (cross-validation)**
 
-| Model | MAE | RMSE | R² |
+| Model | MAE (min) | RMSE (min) | R² |
 |---|---|---|---|
-| Linear Regression | 34.69 | 47.09 | 0.008 |
-| Decision Tree | 34.83 | 47.48 | -0.009 |
-| Baseline (mean) | 34.82 | 47.34 | -0.002 |
+| **Linear Regression** | **28.79** | **40.80** | **0.249** |
+| Decision Tree | 28.97 | 41.48 | 0.224 |
+| Baseline (mean) | 34.80 | 47.10 | −0.001 |
 
-**Problem 2 – Long wait (Classification)**
+**Problem 2 – Long wait (cross-validation)**
 
 | Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
 |---|---|---|---|---|---|
-| Logistic Regression | 0.575 | 0.468 | 0.193 | 0.274 | 0.553 |
-| Decision Tree | 0.591 | 0.518 | 0.173 | 0.259 | 0.531 |
+| **Logistic Regression** | **0.695** | **0.594** | 0.831 | 0.693 | **0.772** |
+| Decision Tree | 0.675 | 0.570 | 0.883 | 0.693 | 0.758 |
 
-**Problem 3 – Demand (Regression)**
+**Risk groups (actual long-wait rate)**
 
-| Model | MAE | RMSE | R² |
-|---|---|---|---|
-| Linear Regression | 0.569 | 0.676 | 0.025 |
-| Decision Tree | 0.579 | 0.690 | -0.015 |
-| Baseline | 0.563 | 0.679 | 0.017 |
+| Risk group | Visits | Actual long-wait rate |
+|---|---|---|
+| Low | 1,299 | 10.9 % |
+| Medium | 1,620 | 48.1 % |
+| High | 1,140 | 66.7 % |
 
-**Problem 4 – Where the time goes (average minutes per stage)**
+**Problem 3 – Hourly demand:** R² ≈ 0.06 (Linear Regression) – no better than the historical-average baseline (MAE 0.52 vs 0.51). Demand per department per hour is mostly 0/1, so planning is recommended at hospital level.
 
-| Stage | Avg | Median | P90 | Share |
-|---|---|---|---|---|
-| Triage → Doctor (**WAIT**) | 51.96 | 38.20 | 112.04 | **31.9%** |
-| Tests → Discharge | 44.99 | 23.18 | 109.33 | 27.7% |
-| Doctor → Tests | 38.95 | 33.38 | 87.96 | 23.9% |
-| Consultation | 18.68 | 18.03 | 30.82 | 11.5% |
-| Check-in → Nurse | 4.28 | 3.90 | 8.07 | 2.6% |
-| Nurse → Triage | 3.84 | 3.75 | 5.48 | 2.4% |
+**Hold-out check (20 % unseen):** waiting-time MAE 29.9 min / R² 0.246; long-wait ROC-AUC 0.771 – consistent with the cross-validation results.
 
-### 🧠 Interpretation
-- The models perform **about the same as a simple average** (R² ≈ 0, ROC-AUC ≈ 0.53–0.55). The available features (department, staffing, occupancy, arrival info) have **weak predictive power** for individual waiting time.
-- So predicted waiting times should **not** be used for operational decisions yet. The descriptive analysis (Problem 4 + dashboard) is far more actionable.
-- Demand per department per hour is mostly 0 or 1 patients, so it is close to random; planning should be done at the whole-hospital level.
+### ML output files (`Machine Learning/outputs/`)
 
----
+| File | Grain | Purpose |
+|---|---|---|
+| `ML_Predictions.csv` | 1 row per visit (4,059) | Predicted wait, long-wait probability, risk group → joins to `DimPatient[PatientID]` |
+| `ML_Demand.csv` | department × date × hour | Actual vs predicted arrivals (Train/Test split) |
+| `ML_Department_Summary.csv` | department | Actual vs predicted wait, MAE, high-risk visits |
+| `ML_Model_Metrics.csv`, `ML_Holdout_Metrics.csv` | model × metric | Model-quality cards |
+| `ML_Stage_Summary.csv` | stage | Average / median / P90 per patient-flow stage |
+| `ML_KPI_by_*.csv` | month / hour / department / triage | Cross-check tables for dashboard visuals |
+| `ML_Risk_Groups.csv` | risk group | Visits and actual long-wait rate |
+| `ML_Reconciliation_KPIs.csv`, `ML_PowerBI_Check.csv` | measure | Python ↔ Power BI validation |
 
-## 💡 Key Findings & Recommendations
-
-**Findings** (from the dashboard & ML analysis)
-- Average waiting time ≈ **63 min**, and **41.4%** of visits wait 60 min or more.
-- The waiting stage between **Triage and Doctor** is the biggest bottleneck (~32% of the journey).
-- Slowest departments: **Neurology (75 min)**, **Internal Medicine (74 min)**, **Orthopedics (70 min)**. Fastest: **Obstetrics (51 min)**.
-- **Non-urgent** patients wait ~87 min vs. ~16 min for **Immediate** cases, so triage prioritization works as designed.
-- Arriving early or booking online **does not** shorten the wait; **Urgent Care** waits almost as long as routine visits.
-- Occupancy and staffing levels show a weak relation with waiting time in this data.
-
-**Recommendations**
-1. Add a **fast-track** or extra capacity for Neurology, Internal Medicine and Orthopedics.
-2. Redesign the **Triage → Doctor** queue (e.g., a flow coordinator, scheduling slots by department).
-3. Review the **post-consultation** stages (tests and discharge), which together are ~50% of the journey.
-4. Set a **maximum waiting limit** (e.g., 60 min) with escalation, especially for Urgent Care.
-5. Revisit the value of early arrival / online booking, since the current process gives no wait-time benefit.
-6. Enrich future data (staff skill mix, bed availability, case complexity) to improve prediction quality.
+Generated plots are saved to `outputs/figures/` (stage breakdown, actual-vs-predicted wait and feature importance, confusion matrix & risk groups, hourly demand).
 
 ---
 
-## 🗂 Repository Structure
+## 🔎 Key Findings
 
-```
-Healthcare_BI_System/
-├── 01_Data_Extraction.dtsx                       # SSIS: CSV → staging
-├── 02_Data_Cleaning.dtsx                         # SSIS: staging → clean tables
-├── SmartHospital_PatientFlow_Optimization.sln    # SSIS solution
-├── SmartHospital_PatientFlow_Optimization.dtproj
-├── Project.params
-├── Power BI Dashboard/
-│   ├── power bi Version1.0.pbix
-│   ├── power bi Version2.0.pbix                  # final version
-│   ├── Light_Theme.json
-│   └── Dark_Theme.json
-├── Machine Learning/
-│   ├── Hospital_ML.ipynb
-│   ├── Hospital_ML.py
-│   ├── Data/dbo_Hospital_Clean.csv
-│   └── outputs/                                  # result CSVs
-└── images/                                       # dashboard screenshots
+1. **Triage drives the wait:** Immediate ≈ 16 min vs Non-urgent ≈ 87 min; Non-urgent + Semi-urgent patients account for most long waits.
+2. **The biggest bottleneck is the queue after triage:** *Triage → Provider* averages **52 min** (≈ 32 % of the journey); *Tests* and *Tests → Discharge* together are about half of the visit.
+3. **Slowest departments:** Neurology (75 min), Internal Medicine (74 min), Orthopedics (70 min).
+4. **Peak times:** busiest hour 15:00; the longest average wait is at 07:00 (67.7 min), with a second peak around 14:00.
+5. **Booking online or arriving early does not shorten the wait**; Urgent Care waits are almost the same as routine appointments.
+6. **Occupancy and staffing show only a weak relation with waiting time** in this data, so "add staff" alone should not be the decision.
+7. **High-risk flag works:** 66.7 % of High-risk visits really waited ≥ 60 min vs 41.4 % overall.
+
+**Suggested actions:** fast-track capacity for the slowest departments · redesign the Triage → Provider queue · flag high-risk patients at triage and escalate anyone passing 60 min · review tests and discharge steps.
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+* Windows with **SQL Server** (Express is enough) and **SQL Server Management Studio**
+* **Visual Studio** with *SQL Server Integration Services Projects* extension
+* **Power BI Desktop**
+* **Python 3.9+** (only needed to re-run the ML part)
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/M7moudAbdallah01/Healthcare_BI_System.git
+cd Healthcare_BI_System
 ```
 
+### 2. Build the data warehouse (SSIS)
+
+1. Create the database `SmartHospitalDB` with the schemas `staging` and `dw`, and create the tables used by the packages (`staging.HospitalRaw`, `staging.Hospital_Clean`, `staging.Hospital_Invalid_Records`, the `dw` dimensions and `dw.FactPatientVisit`).
+   > ⚠️ The DDL scripts are not part of this repository – create the tables with the column names found in the packages / cleaned CSV.
+2. Open `SmartHospital_PatientFlow_Optimization.sln` in Visual Studio.
+3. In `01_Data_Extraction.dtsx`, update the **Flat File Connection Manager** path to where your `Hospital Wait Time Data 2.csv` is stored.
+4. Check that the OLE DB connection points to your server (default: `localhost`, database `SmartHospitalDB`).
+5. Execute the packages **in order**: `01` → `02` → `03` → `04`.
+
+### 3. Open the dashboard
+
+1. Open `Power BI Dashboard/power bi Version3.0.pbix` in Power BI Desktop.
+2. *Transform data → Data source settings* and point the source to your SQL Server instance, then **Refresh**.
+3. (Optional) *View → Themes → Browse for themes* and import `Light_Theme.json` or `Dark_Theme.json`.
+
+### 4. Run the Machine Learning part
+
+```bash
+cd "Machine Learning"
+pip install pandas numpy scikit-learn matplotlib seaborn sqlalchemy pyodbc jupyter
+python Hospital_ML.py          # or open Hospital_ML.ipynb in Jupyter
+```
+
+By default the script reads `Data/dbo_Hospital_Clean.csv` (`SOURCE = "csv"`), so **no SQL Server connection is needed**. To read directly from SQL Server, set `SOURCE = "sql"` and edit `SQL_SERVER` / `SQL_DB` / `SQL_TABLE` at the top of the script. The results are written to `Machine Learning/outputs/` and the figures to `outputs/figures/`.
+
 ---
 
-## ▶️ How to Run
+## ⚠️ Limitations
 
-1. **Database:** create a SQL Server database named `SmartHospitalDB` (with a `staging` schema).
-2. **ETL:** open the `.sln` in Visual Studio (SSDT), update the CSV path in the Flat File connection, then run `01_Data_Extraction.dtsx` followed by `02_Data_Cleaning.dtsx`.
-3. **Star Schema:** run the SQL scripts that build the Dim/Fact tables from `dbo.Hospital_Clean`.
-4. **Power BI:** open `power bi Version2.0.pbix` and update the data source to your SQL Server instance (it currently points to `YoussifAdly\SQLEXPRESS`).
-5. **Machine Learning:**
-   ```bash
-   pip install pandas numpy scikit-learn matplotlib seaborn jupyter
-   jupyter notebook "Machine Learning/Hospital_ML.ipynb"
-   ```
+* Only **one quarter** of data (Jan – Mar 2024) – seasonality cannot be confirmed.
+* Predictions are made **at triage time**, not at arrival, because `TriageCategory` is only known after triage.
+* The waiting-time model explains part of the variation (R² ≈ 0.25, typical error ± 29 min) – individual predictions stay approximate.
+* Hourly demand per department is too sparse to forecast reliably; use hospital-level planning.
+* "Waiting time" (arrival → provider start, **63.11 min**) is different from the stage *Triage to Provider* (**51.96 min**); do not mix them.
 
----
 
-## 🧰 Tech Stack
-
-SQL Server · SSIS (SSDT) · Power BI Desktop · DAX · Python · pandas · scikit-learn · GitHub
-
----
-
-## 📚 References
-- Dataset: _<add source link>_
-- Microsoft Docs – SSIS, SQL Server, Power BI & DAX
-- scikit-learn documentation
