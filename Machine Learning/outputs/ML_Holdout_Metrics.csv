@@ -1,0 +1,20 @@
+﻿Problem,Model,Metric,Value
+1 - Waiting time,Linear Regression,MAE,29.928
+1 - Waiting time,Decision Tree,MAE,29.985
+1 - Waiting time,Baseline (mean),MAE,35.797
+1 - Waiting time,Linear Regression,RMSE,41.635
+1 - Waiting time,Decision Tree,RMSE,42.301
+1 - Waiting time,Baseline (mean),RMSE,47.993
+1 - Waiting time,Linear Regression,R2,0.246
+1 - Waiting time,Decision Tree,R2,0.222
+1 - Waiting time,Baseline (mean),R2,-0.001
+2 - Long wait,Logistic Regression,Accuracy,0.683
+2 - Long wait,Decision Tree,Accuracy,0.658
+2 - Long wait,Logistic Regression,Precision,0.583
+2 - Long wait,Decision Tree,Precision,0.551
+2 - Long wait,Logistic Regression,Recall,0.827
+2 - Long wait,Decision Tree,Recall,0.929
+2 - Long wait,Logistic Regression,F1,0.684
+2 - Long wait,Decision Tree,F1,0.692
+2 - Long wait,Logistic Regression,ROC-AUC,0.771
+2 - Long wait,Decision Tree,ROC-AUC,0.734

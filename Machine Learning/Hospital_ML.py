@@ -327,6 +327,43 @@ ax[1].set_title("Actual long-wait % by predicted risk group"); ax[1].set_ylabel(
 plt.tight_layout(); plt.show()
 
 
+# ## 7b. Train / test split (80% / 20%) for Problems 1 and 2
+#
+# The models above are validated with 5-fold cross-validation (every visit is predicted by a model that did not see it). Here the same models are also evaluated the classic way: **fit on 80% of the visits (training set) and measure on the unseen 20% (test set)**. The split is stratified on `LongWait`, with the same random seed. Existing outputs and Power BI files are not changed; results are saved to `outputs/ML_Holdout_Metrics.csv`.
+
+
+from sklearn.model_selection import train_test_split
+from sklearn.base import clone
+
+idx_train, idx_test = train_test_split(df.index, test_size=0.20, random_state=RANDOM_STATE, stratify=yc)
+Xtr, Xte = X.loc[idx_train], X.loc[idx_test]
+print(f"Train: {len(idx_train)} visits (80%) | Test: {len(idx_test)} visits (20%)")
+
+# Problem 1 - waiting time (regression)
+ho_reg = {}
+for n, m in reg_models.items():
+    m = clone(m).fit(Xtr, y.loc[idx_train])
+    ho_reg[n] = reg_metrics(y.loc[idx_test], np.clip(m.predict(Xte), 0, None))
+ho1 = pd.DataFrame(ho_reg).T.round(3)
+print("Problem 1 - hold-out test metrics:")
+display(ho1)
+
+# Problem 2 - long wait (classification, same threshold as above)
+ho_clf = {}
+for n, m in clf_models.items():
+    m = clone(m).fit(Xtr, yc.loc[idx_train])
+    ho_clf[n] = clf_metrics(yc.loc[idx_test], m.predict_proba(Xte)[:, 1], DECISION_THRESHOLD)
+ho2 = pd.DataFrame(ho_clf).T.round(3)
+print(f"Problem 2 - hold-out test metrics (threshold = {DECISION_THRESHOLD}):")
+display(ho2)
+
+holdout = pd.concat([
+    ho1.reset_index(names="Model").melt("Model", var_name="Metric", value_name="Value").assign(Problem="1 - Waiting time"),
+    ho2.reset_index(names="Model").melt("Model", var_name="Metric", value_name="Value").assign(Problem="2 - Long wait"),
+])[["Problem", "Model", "Metric", "Value"]]
+holdout.to_csv(OUTPUT_DIR / "ML_Holdout_Metrics.csv", index=False, encoding="utf-8-sig")
+
+
 # ## 8. Problem 3 – Predict hourly demand per department
 #
 # Fixes vs. the old version: the hour grid now covers **every hour that exists in the data (7 → 17)**. The old grid stopped at 16 and silently dropped 4 visits, so the total no longer matched Power BI's `Total Visits`. A check below enforces `sum(arrivals) = Total Visits`.
